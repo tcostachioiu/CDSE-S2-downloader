@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Credentials
+.env
+.env.*
+
+# Downloaded data and run outputs: never commit these
+*.SAFE/
+*.zip
+*.part
+*.parquet
+*.parquet.tmp
+scenes.csv
+s5cmd_run.txt
+*.log
