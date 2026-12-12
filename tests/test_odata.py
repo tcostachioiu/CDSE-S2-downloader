@@ -50,12 +50,30 @@ def test_product_record():
 
 # ---- filters ----------------------------------------------------------------
 def test_build_filter():
-    f = co.build_filter("2025-01-01", "2026-01-01", tiles=["T35TPK", "35tpl"],
+    f = co.build_filter("2025-01-01", "2025-12-31", tiles=["T35TPK", "35tpl"],
                         max_cloud=40)
     assert "ContentDate/Start ge 2025-01-01T00:00:00.000Z" in f
     assert "ContentDate/Start lt 2026-01-01T00:00:00.000Z" in f
     assert "Value eq '35TPK')" in f and "Value eq '35TPL')" in f
     assert "Value eq 'S2MSI2A')" in f and "Value le 40.00)" in f
+
+
+@pytest.mark.parametrize("end, upper", [
+    ("2025-12-31", "2026-01-01"),      # the year's last day is included
+    ("2024-02-28", "2024-02-29"),      # leap year
+    ("2024-02-29", "2024-03-01"),
+    ("2025-06-30", "2025-07-01"),
+])
+def test_end_date_is_inclusive(end, upper):
+    f = co.build_filter("2024-01-01", end)
+    assert f"ContentDate/Start lt {upper}T00:00:00.000Z" in f
+    assert f.count("ContentDate/Start lt") == 1
+
+
+def test_single_day_range_is_allowed():
+    f = co.build_filter("2025-12-31", "2025-12-31")
+    assert "ContentDate/Start ge 2025-12-31T00:00:00.000Z" in f
+    assert "ContentDate/Start lt 2026-01-01T00:00:00.000Z" in f
 
 
 def test_build_filter_with_bbox():
@@ -202,7 +220,7 @@ def test_transient_errors_are_retried(monkeypatch):
 
 
 def test_resume_filter_replaces_the_lower_bound():
-    f = co.build_filter("2025-01-01", "2026-01-01", tiles=["35TPK"])
+    f = co.build_filter("2025-01-01", "2025-12-31", tiles=["35TPK"])
     moved = co._resume_filter(f, "2025-07-17T08:47:01.000Z")
     assert moved.count("ContentDate/Start ge") == 1
     assert "ContentDate/Start ge 2025-07-17T08:47:01.000Z" in moved
