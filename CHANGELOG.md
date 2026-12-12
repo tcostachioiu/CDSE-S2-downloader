@@ -2,6 +2,11 @@
 
 ## 1.0.0 — first public release
 
+`s2download_v2.py`: a variant of the downloader that scans `--dest` first and
+never downloads a product already on disk, in any folder, as `<NAME>.zip`,
+`<NAME>.SAFE.zip` or a finished `<NAME>.SAFE` folder; an acquisition held in
+another processing version is left alone. New option `--trust-existing`.
+
 Changes from the version used internally before publication:
 
 **Fixed**
@@ -16,6 +21,10 @@ Changes from the version used internally before publication:
   short (the catalogue stops paging there).
 - Zip mode: the manifest records the real folder when a zip unpacks to a
   differently named top-level folder.
+
+- `--end` now includes the end day. It used to stop at 00:00 of that day, so
+  `--end 2025-12-31` left out the images of 31 December. A command written
+  for the old rule (`--end 2026-01-01`) now also takes 1 January.
 
 **Added**
 - `--layout` (folder template below `--dest`); `--migrate-layout` moves an

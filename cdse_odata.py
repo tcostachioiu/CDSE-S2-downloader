@@ -148,15 +148,18 @@ def build_filter(
     """
     Build the OData $filter string (a plain conjunction of clauses).
 
-    start / end : ISO dates (YYYY-MM-DD), interpreted as [start, end) in UTC.
+    start / end : ISO dates (YYYY-MM-DD), both inclusive, in UTC: every product
+                  sensed from 00:00 of `start` to the end of the `end` day.
     tiles       : MGRS tiles like ['35TMK'] (a leading 'T' is accepted);
                   OR-combined.
     aoi_wkt     : WKT POLYGON in lon/lat (EPSG:4326); used when tiles is None.
     """
     start = _validate_date("start", start)
     end = _validate_date("end", end)
-    if start >= end:
-        raise CdseError(f"--start ({start}) must be earlier than --end ({end}).")
+    if start > end:
+        raise CdseError(f"--start ({start}) must not be later than --end ({end}).")
+    # the end day is included: the upper bound is the following midnight
+    after_end = (dt.date.fromisoformat(end) + dt.timedelta(days=1)).isoformat()
     if not PRODUCT_TYPE_RE.match(product_type):
         raise CdseError(f"invalid product type {product_type!r} (e.g. S2MSI2A).")
     if max_cloud is not None and not 0 <= max_cloud <= 100:
@@ -169,7 +172,7 @@ def build_filter(
         "att:att/Name eq 'productType' and "
         f"att/OData.CSC.StringAttribute/Value eq '{product_type}')",
         f"ContentDate/Start ge {start}T00:00:00.000Z",
-        f"ContentDate/Start lt {end}T00:00:00.000Z",
+        f"ContentDate/Start lt {after_end}T00:00:00.000Z",
     ]
     if tiles:
         tile_clauses = [

@@ -28,15 +28,15 @@ The catalogue query itself needs no credentials, so --dry-run works bare.
 Examples
 --------
 # See what would be downloaded (no credentials needed):
-python s2download.py --tiles 35TPK --start 2025-01-01 --end 2026-01-01 \\
+python s2download.py --tiles 35TPK --start 2025-01-01 --end 2025-12-31 \\
     --dest /data/s2_archive --dry-run
 
 # SAFE trees over S3, 4 parallel transfers:
-python s2download.py --tiles 35TPK --start 2025-01-01 --end 2026-01-01 \\
+python s2download.py --tiles 35TPK --start 2025-01-01 --end 2025-12-31 \\
     --dest /data/s2_archive
 
 # MD5-verified zips, kept zipped, one folder per tile and year:
-python s2download.py --tiles 35TPK 35TPL --start 2016-01-01 --end 2026-01-01 \\
+python s2download.py --tiles 35TPK 35TPL --start 2016-01-01 --end 2025-12-31 \\
     --dest /data/s2_archive --mode zip --no-extract --layout "T{tile}/{year}"
 
 Exit codes: 0 all done, 1 nothing found, 2 usage/credentials/catalogue error,
@@ -542,7 +542,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--tiles", nargs="+", required=True, metavar="TILE",
                     help="MGRS tiles, e.g. 35TPK 35TPL (a leading T is accepted)")
     ap.add_argument("--start", required=True, help="YYYY-MM-DD (inclusive)")
-    ap.add_argument("--end", required=True, help="YYYY-MM-DD (exclusive)")
+    ap.add_argument("--end", required=True, help="YYYY-MM-DD (inclusive: the whole day)")
     ap.add_argument("--orbits", nargs="*", type=int, default=None,
                     help="keep only these relative orbits (e.g. 93 136)")
     ap.add_argument("--product-type", default="S2MSI2A",

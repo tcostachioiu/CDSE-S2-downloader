@@ -10,6 +10,7 @@ Two command-line scripts:
 |---|---|---|
 | `s2census.py` | Read-only survey: which tiles and relative orbits cover an area, how many acquisitions per year, cloud cover, processing baselines, download volume | No |
 | `s2download.py` | Downloads the products, verifies each one, and keeps a manifest (`scenes.parquet`) that records what was downloaded, from where and when | Yes |
+| `s2download_v2.py` | The same, for completing an archive that already exists: it first scans the destination and never downloads a product that is already there | Yes |
 
 What it takes care of:
 
@@ -75,9 +76,9 @@ is public.
 ### 1. Survey the area
 
 ```bash
-python s2census.py --tiles 35TPK 35TPL --start 2016-01-01 --end 2026-01-01
+python s2census.py --tiles 35TPK 35TPL --start 2016-01-01 --end 2025-12-31
 # or by bounding box (min_lon min_lat max_lon max_lat):
-python s2census.py --bbox 28.6 44.7 29.8 45.5 --start 2016-01-01 --end 2026-01-01
+python s2census.py --bbox 28.6 44.7 29.8 45.5 --start 2016-01-01 --end 2025-12-31
 ```
 
 The output lists acquisitions per tile, relative orbit and year, the cloud
@@ -88,7 +89,7 @@ per-product listing.
 ### 2. Dry run
 
 ```bash
-python s2download.py --tiles 35TPK --start 2025-01-01 --end 2026-01-01 \
+python s2download.py --tiles 35TPK --start 2025-01-01 --end 2025-12-31 \
     --dest /data/s2_archive --dry-run
 ```
 
@@ -98,7 +99,7 @@ and writes the manifest with every product `pending`. Nothing is downloaded.
 ### 3. Download
 
 ```bash
-python s2download.py --tiles 35TPK --start 2025-01-01 --end 2026-01-01 \
+python s2download.py --tiles 35TPK --start 2025-01-01 --end 2025-12-31 \
     --dest /data/s2_archive
 ```
 
@@ -148,7 +149,7 @@ orbit):
 
 ```bash
 # one folder per tile, then per year:  DEST/T35TPK/2025/<NAME>.zip
-python s2download.py --tiles 35TPK 35TPL --start 2016-01-01 --end 2026-01-01 \
+python s2download.py --tiles 35TPK 35TPL --start 2016-01-01 --end 2025-12-31 \
     --dest /data/s2_archive --mode zip --no-extract --layout "T{tile}/{year}"
 ```
 
@@ -159,10 +160,48 @@ through the manifest and stay where they are; add `--migrate-layout` to move
 them to their place in the new layout (a rename on the same disk, no
 download). Use `--dry-run` first to see how many products are affected.
 
+## Completing an existing archive (`s2download_v2.py`)
+
+`s2download.py` recognises a finished product only at the exact place the
+layout gives it (`DEST/<year>/<NAME>.zip` or `<NAME>.SAFE/` with its `.done`
+marker), or where its own manifest recorded it. An archive built by other
+means (browser downloads, another tool, another folder scheme, zips named
+`<NAME>.SAFE.zip`) would be downloaded a second time.
+
+`s2download_v2.py` takes the same options and differs in one step: before
+planning, it walks every folder under `--dest` and collects the products
+already there.
+
+- A product counts when it is a `<NAME>.zip` or `<NAME>.SAFE.zip` file, or a
+  `<NAME>.SAFE` folder holding a `.done` marker, in any folder below `--dest`.
+  Other files are ignored; symbolic links to folders are not followed.
+- Each zip found is opened once to check that it is a readable product zip;
+  a cut-off download fails this check, is listed, and the product is
+  downloaded again. Zips verified by an earlier run are not reopened.
+  `--trust-existing` skips the check.
+- An acquisition that is on disk in another processing version than the
+  catalogue's newest is left as it is. `--include-duplicates` downloads every
+  version the catalogue lists.
+- Products found outside their place in the layout stay where they are, and
+  the manifest records their real path. `--migrate-layout` moves them into
+  place (and renames `<NAME>.SAFE.zip` to `<NAME>.zip`); try it with
+  `--dry-run` first.
+
+```bash
+# what is missing from an existing archive of tile 35TNK? (no login needed)
+python s2download_v2.py --tiles 35TNK --start 2015-06-01 --end 2026-12-31 \
+    --dest /data/s2_archive --mode zip --no-extract --dry-run
+```
+
+The dry run prints how many products are on disk and how many are pending,
+and writes the manifest; the rows with `status == "pending"` are the missing
+products.
+
 ## Which products are downloaded
 
-Products are selected by tile (`--tiles`), sensing date (`--start` inclusive,
-`--end` exclusive, UTC) and product type (`--product-type`, default `S2MSI2A`
+Products are selected by tile (`--tiles`), sensing date (`--start` and `--end`,
+both inclusive, UTC: `--end 2025-12-31` takes the images of 31 December too)
+and product type (`--product-type`, default `S2MSI2A`
 for Level-2A; `S2MSI1C` for Level-1C). Optional filters: `--orbits` (relative
 orbit numbers) and `--max-cloud` (tile-level cloud cover in percent).
 

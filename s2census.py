@@ -10,10 +10,10 @@ No authentication needed.
 Examples
 --------
 # By bounding box (lon/lat):
-python s2census.py --bbox 28.6 44.7 29.8 45.5 --start 2016-01-01 --end 2026-01-01
+python s2census.py --bbox 28.6 44.7 29.8 45.5 --start 2016-01-01 --end 2025-12-31
 
 # By explicit tiles:
-python s2census.py --tiles 35TPK 35TPL --start 2016-01-01 --end 2026-01-01
+python s2census.py --tiles 35TPK 35TPL --start 2016-01-01 --end 2025-12-31
 
 # Save the per-product listing too:
 python s2census.py --tiles 35TPK --start ... --end ... --out census_products.parquet
@@ -46,7 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--tiles", nargs="+", metavar="TILE",
                    help="MGRS tiles, e.g. 35TPK 35TPL (a leading T is accepted)")
     ap.add_argument("--start", required=True, help="YYYY-MM-DD (inclusive)")
-    ap.add_argument("--end", required=True, help="YYYY-MM-DD (exclusive)")
+    ap.add_argument("--end", required=True, help="YYYY-MM-DD (inclusive: the whole day)")
     ap.add_argument("--product-type", default="S2MSI2A",
                     help="default S2MSI2A (L2A); use S2MSI1C for L1C")
     ap.add_argument("--out", default=None,
